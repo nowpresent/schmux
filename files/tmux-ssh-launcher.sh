@@ -90,31 +90,24 @@ print -P "  %B${SESSION_COUNT} tmux session$([[ $SESSION_COUNT -eq 1 ]] || echo 
 print -P "%F{cyan}${RULE}%f"
 print ""
 
-if (( SESSION_COUNT == 0 )); then
-    build_new_session_name
-    new_name="$REPLY"
-    print -P "  Creating: %B${new_name}%b"
+if (( SESSION_COUNT > 0 )); then
+    local i=1
+    for _name in "${session_names[@]}"; do
+        print -P "    %F{green}%B${i})%b%f  %B${_name}%b  %F{244}— ${session_meta[$_name]}%f"
+        ((i++))
+    done
     print ""
-    echo "tmux_action=new session=$new_name at $(date -Iseconds)" >> "$SSH_LOG"
-    exec tmux new-session -s "$new_name"
+    print -P "    %F{cyan}<number>%f or %F{cyan}<name>%f   attach to that session"
 fi
-
-local i=1
-for _name in "${session_names[@]}"; do
-    print -P "    %F{green}%B${i})%b%f  %B${_name}%b  %F{244}— ${session_meta[$_name]}%f"
-    ((i++))
-done
-
-print ""
-print -P "    %F{cyan}<number>%f or %F{cyan}<name>%f   attach to that session"
 print -P "    %F{cyan}n%f or %F{cyan}<Enter>%f         create new session"
 print -P "    %F{cyan}q%f                       quit (no tmux, plain shell)"
 print ""
 print -nP "  %B%F{yellow}❯%f%b Choose: "
 read -r choice || choice=""
 
-# Pure-numeric choice → translate to the indexed session name.
-if [[ "$choice" == <-> ]] && (( choice >= 1 && choice <= ${#session_names[@]} )); then
+# Pure-numeric choice → translate to the indexed session name (only when
+# there are sessions to index into).
+if (( SESSION_COUNT > 0 )) && [[ "$choice" == <-> ]] && (( choice >= 1 && choice <= SESSION_COUNT )); then
     choice="${session_names[$choice]}"
 fi
 
