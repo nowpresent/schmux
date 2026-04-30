@@ -8,6 +8,7 @@
 # SSH disconnects and the snapshotter (which polls $SSH_PID) exits with it.
 
 set -u
+umask 077  # log files owner-only — defense-in-depth on top of the 700 parent dir
 
 USER_NAME="${USER:-$(whoami)}"
 DATE_DIR=$(date +%Y-%m-%d)

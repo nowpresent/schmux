@@ -7,6 +7,7 @@
 # Usage: proctree-snapshotter.sh <ssh_login_pid> <log_file>
 
 set -u
+umask 077  # log files owner-only — defense-in-depth on top of the 700 parent dir
 
 SSH_PID="$1"
 LOG_FILE="$2"

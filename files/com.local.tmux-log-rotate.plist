@@ -6,7 +6,7 @@
     <string>com.local.tmux-log-rotate</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/local/bin/tmux-log-rotate.sh</string>
+        <string>/Library/Application Support/com.local.tmux-log-rotate/tmux-log-rotate.sh</string>
     </array>
     <key>StartCalendarInterval</key>
     <dict>
@@ -16,9 +16,9 @@
         <integer>15</integer>
     </dict>
     <key>StandardOutPath</key>
-    <string>/usr/local/var/log/tmux/.rotate.out</string>
+    <string>/Library/Logs/com.local.tmux-log-rotate/stdout.log</string>
     <key>StandardErrorPath</key>
-    <string>/usr/local/var/log/tmux/.rotate.err</string>
+    <string>/Library/Logs/com.local.tmux-log-rotate/stderr.log</string>
     <key>RunAtLoad</key>
     <false/>
 </dict>

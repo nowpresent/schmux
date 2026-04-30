@@ -69,8 +69,8 @@ case "${1:-}" in
         pattern="$1"
         find "$LOG_ROOT" -type f \( -name "*.log" -o -name "*.log.gz" \) -print0 \
             | while IFS= read -r -d '' f; do
-                read_maybe_gz "$f" | strip_ansi | grep --color=always -Hn -e "$pattern" 2>/dev/null \
-                    | sed "s|^|$f: |"
+                read_maybe_gz "$f" | strip_ansi \
+                    | grep --color=always -Hn --label="$f" -e "$pattern" 2>/dev/null
             done
         ;;
     *)

@@ -6,6 +6,7 @@
 # Usage: tmux-pane-log-start.sh <pane_id>   (e.g. %0, %1, ...)
 
 set -u
+umask 077  # log files owner-only — defense-in-depth on top of the 700 parent dir
 
 PANE_ID="$1"
 USER_NAME="${USER:-$(whoami)}"
@@ -26,4 +27,5 @@ chmod 700 "$LOG_DIR" 2>/dev/null || true
     echo ""
 } >> "$LOG_FILE"
 
-tmux pipe-pane -t "$PANE_ID" -o "exec cat >> '$LOG_FILE'"
+LOG_FILE_Q=$(printf '%q' "$LOG_FILE")
+tmux pipe-pane -t "$PANE_ID" -o "exec cat >> $LOG_FILE_Q"

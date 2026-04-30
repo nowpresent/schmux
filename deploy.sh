@@ -1,13 +1,13 @@
 #!/bin/zsh
 # Deploys the tmux SSH logging setup to a remote host via rsync + ssh.
 # Usage: ./deploy.sh <ssh-host>
-# Example: ./deploy.sh zt.swc.mini2
+# Example: ./deploy.sh user@hostname.example.com
 
 set -eu
 
 if [[ $# -ne 1 ]]; then
     print "Usage: $0 <ssh-host>" >&2
-    print "Example: $0 zt.swc.mini2" >&2
+    print "Example: $0 user@hostname.example.com" >&2
     exit 1
 fi
 

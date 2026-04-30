@@ -99,9 +99,26 @@ cat "$FILES_DIR/zprofile-tmux.sh" >> "$ZPROFILE"
 log "  appended block"
 
 # 7. Log rotation: install script + launchd job
+# Script lives under /Library/Application Support/ in a root:wheel-only dir
+# (not /usr/local/bin) so an admin-writable Homebrew prefix on Intel can't
+# allow staff users to replace a root-running helper. Stdio writes go to
+# /Library/Logs/com.local.tmux-log-rotate/ for the same reason.
 log "Installing log rotation (launchd)"
-sudo install -m 755 "$FILES_DIR/tmux-log-rotate.sh" /usr/local/bin/tmux-log-rotate.sh
+ROTATE_DIR="/Library/Application Support/com.local.tmux-log-rotate"
+ROTATE_LOG_DIR="/Library/Logs/com.local.tmux-log-rotate"
+sudo mkdir -p "$ROTATE_DIR" "$ROTATE_LOG_DIR"
+sudo chown root:wheel "$ROTATE_DIR" "$ROTATE_LOG_DIR"
+sudo chmod 755 "$ROTATE_DIR"
+sudo chmod 700 "$ROTATE_LOG_DIR"
+sudo install -m 755 -o root -g wheel "$FILES_DIR/tmux-log-rotate.sh" "$ROTATE_DIR/tmux-log-rotate.sh"
 sudo install -m 644 -o root -g wheel "$FILES_DIR/com.local.tmux-log-rotate.plist" /Library/LaunchDaemons/com.local.tmux-log-rotate.plist
+
+# Migrate from a previous install location, if any. Idempotent.
+if [[ -e /usr/local/bin/tmux-log-rotate.sh ]]; then
+    log "  removing legacy /usr/local/bin/tmux-log-rotate.sh"
+    sudo rm -f /usr/local/bin/tmux-log-rotate.sh
+fi
+
 sudo launchctl unload /Library/LaunchDaemons/com.local.tmux-log-rotate.plist 2>/dev/null || true
 sudo launchctl load -w /Library/LaunchDaemons/com.local.tmux-log-rotate.plist
 log "  launchd job loaded (runs daily at 03:15)"

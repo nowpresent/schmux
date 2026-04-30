@@ -35,7 +35,9 @@ log "removed scripts from $LOCAL_BIN"
 # 4. Unload + remove launchd job and rotation script
 sudo launchctl unload /Library/LaunchDaemons/com.local.tmux-log-rotate.plist 2>/dev/null || true
 sudo rm -f /Library/LaunchDaemons/com.local.tmux-log-rotate.plist
-sudo rm -f /usr/local/bin/tmux-log-rotate.sh
-log "unloaded launchd job and removed /usr/local/bin/tmux-log-rotate.sh"
+sudo rm -rf "/Library/Application Support/com.local.tmux-log-rotate"
+sudo rm -rf /Library/Logs/com.local.tmux-log-rotate
+sudo rm -f /usr/local/bin/tmux-log-rotate.sh   # legacy install location
+log "unloaded launchd job and removed rotator script"
 
 log "Done. Logs preserved at /usr/local/var/log/tmux/. Backups at ~/.config-backups/."
