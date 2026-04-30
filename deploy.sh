@@ -24,7 +24,7 @@ fi
 
 print -P "%F{blue}[deploy]%f syncing files to ~/.macmini-setup/ on $HOST"
 ssh "$HOST" 'mkdir -p ~/.macmini-setup'
-rsync -avz --delete \
+rsync -avz --delete --delete-excluded \
     --exclude '.git/' \
     --filter=':- .gitignore' \
     "$SCRIPT_DIR/" "$HOST:.macmini-setup/"
