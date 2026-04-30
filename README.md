@@ -1,5 +1,7 @@
 # macmini — tmux SSH session logging
 
+[MIT licensed](LICENSE).
+
 Deploy a per-pane logging tmux setup to a macOS host. SSH logins go through a chooser; each pane's output, each SSH connection's metadata, and a periodic process-tree snapshot are written under `/usr/local/var/log/tmux/<user>/<YYYY-MM-DD>/`. A launchd job rotates daily (compress >7d, delete >30d).
 
 ## Requirements (target host)
@@ -79,8 +81,8 @@ files/
   tmux-pane-log-start.sh               → ~/.local/bin/   (tmux hook target)
   proctree-snapshotter.sh              → ~/.local/bin/
   tmux-log-view.sh, tmux-procs.sh      → ~/.local/bin/
-  tmux-log-rotate.sh                   → /usr/local/bin/        (sudo)
-  com.local.tmux-log-rotate.plist      → /Library/LaunchDaemons/ (sudo, daily 03:15)
+  tmux-log-rotate.sh                   → /Library/Application Support/com.local.tmux-log-rotate/ (root:wheel)
+  com.local.tmux-log-rotate.plist      → /Library/LaunchDaemons/ (root:wheel, daily 03:15)
 ```
 
 ## Uninstall
@@ -89,4 +91,4 @@ files/
 ssh <user>@<host> 'cd ~/.macmini-setup && ./uninstall.sh'
 ```
 
-Removes the marker block from `~/.zprofile`, scripts under `~/.local/bin/`, the LaunchDaemon, and `/usr/local/bin/tmux-log-rotate.sh`. Logs and `~/.config-backups/` are preserved.
+Removes the marker block from `~/.zprofile`, scripts under `~/.local/bin/`, the LaunchDaemon plist, and the rotator under `/Library/Application Support/com.local.tmux-log-rotate/`. Logs and `~/.config-backups/` are preserved.
