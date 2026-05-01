@@ -41,6 +41,20 @@ Idempotent. Backs up existing `~/.tmux.conf`, `~/.zprofile`, `~/.zshrc` to `~/.c
 
 New sessions are named `ssh-<YYYYMMDD>-<HHMMSS>-<pid>[-<label>]`.
 
+## Bypassing the launcher for one-shot commands
+
+The launcher only fires when stdin is a TTY *and* the shell is interactive. So:
+
+```sh
+ssh <user>@<host> 'docker ps'        # no TTY → runs raw, launcher skipped
+ssh -T <user>@<host> 'docker ps'     # explicit no-TTY (use if your ssh config forces RequestTTY)
+ssh <user>@<host>                    # TTY + interactive → launcher fires (normal login)
+ssh -t <user>@<host> 'some-tui'      # TTY forced for a remote TUI; launcher will fire,
+                                     # so prefer running the TUI inside a tmux session instead
+```
+
+If `ssh <host> 'cmd'` still triggers the launcher, your local ssh config likely has `RequestTTY yes|force` for that host — use `ssh -T` to override.
+
 ## Daily usage on the remote
 
 ```sh
