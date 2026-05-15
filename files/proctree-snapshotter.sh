@@ -1,11 +1,9 @@
-#!/bin/zsh
+#!/bin/bash
 # Per-SSH-connection process tree snapshotter.
 # Polls every 60s; exits when the parent SSH login shell PID is gone.
-# Captures only the SSH user's processes — sufficient for orphan/stale auditing
-# of Claude sessions and child processes.
 
 set -u
-umask 077  # log files owner-only — defense-in-depth on top of the 700 parent dir
+umask 077
 
 usage() {
     cat <<'EOF'
@@ -42,17 +40,16 @@ mkdir -p "$(dirname "$LOG_FILE")"
 snapshot() {
     {
         echo ""
-        echo "--- $(date -Iseconds) ---"
+        echo "--- $(date +%Y-%m-%dT%H:%M:%S%z) ---"
         ps -u "$USER_NAME" -o pid,ppid,stat,lstart,etime,%cpu,%mem,command 2>/dev/null
     } >> "$LOG_FILE"
 }
 
 {
-    echo "=== proctree start $(date -Iseconds) ==="
+    echo "=== proctree start $(date +%Y-%m-%dT%H:%M:%S%z) ==="
     echo "ssh_pid=$SSH_PID user=$USER_NAME interval=${INTERVAL}s host=$(hostname -s)"
 } >> "$LOG_FILE"
 
-# Initial snapshot so even short sessions have at least one record.
 snapshot
 
 while kill -0 "$SSH_PID" 2>/dev/null; do
@@ -63,5 +60,5 @@ done
 
 {
     echo ""
-    echo "=== proctree end (ssh_pid $SSH_PID gone) $(date -Iseconds) ==="
+    echo "=== proctree end (ssh_pid $SSH_PID gone) $(date +%Y-%m-%dT%H:%M:%S%z) ==="
 } >> "$LOG_FILE"

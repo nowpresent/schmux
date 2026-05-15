@@ -1,0 +1,8 @@
+[Unit]
+Description=schmux log rotation
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/tmux-log-rotate.sh
+StandardOutput=append:%h/.local/var/log/schmux/log-rotate.stdout.log
+StandardError=append:%h/.local/var/log/schmux/log-rotate.stderr.log

@@ -1,5 +1,5 @@
-#!/bin/zsh
-# Deploys the tmux SSH logging setup to a remote host via rsync + ssh.
+#!/bin/bash
+# Deploys schmux to a remote host via rsync + ssh.
 
 set -eu
 
@@ -7,14 +7,14 @@ usage() {
     cat <<'EOF'
 Usage: deploy.sh <ssh-host>
 
-Deploys the tmux SSH logging setup to a remote macOS host.
+Deploys schmux (tmux SSH session logging) to a remote macOS or Linux host.
 
 Arguments:
   <ssh-host>    Target SSH host (e.g. user@hostname.example.com)
 
 Steps:
   1. Verifies SSH reachability
-  2. Syncs project files to ~/.macmini-setup/ on the remote host
+  2. Syncs project files to ~/.schmux/ on the remote host
   3. Runs setup.sh on the remote host
 
 Example:
@@ -32,24 +32,25 @@ if [[ $# -ne 1 ]]; then
 fi
 
 HOST="$1"
-SCRIPT_DIR="${0:A:h}"
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
-print -P "%F{blue}[deploy]%f target: $HOST"
+_blue='\033[34m'; _green='\033[32m'; _red='\033[31m'; _reset='\033[0m'
 
-# Sanity: verify SSH reachability before doing anything
+printf "${_blue}[deploy]${_reset} target: %s\n" "$HOST"
+
 if ! ssh -o BatchMode=no -o ConnectTimeout=10 "$HOST" 'echo ok >/dev/null'; then
-    print -P "%F{red}[deploy] ERROR:%f cannot SSH to $HOST" >&2
+    printf "${_red}[deploy] ERROR:${_reset} cannot SSH to %s\n" "$HOST" >&2
     exit 1
 fi
 
-print -P "%F{blue}[deploy]%f syncing files to ~/.macmini-setup/ on $HOST"
-ssh "$HOST" 'mkdir -p ~/.macmini-setup'
+printf "${_blue}[deploy]${_reset} syncing files to ~/.schmux/ on %s\n" "$HOST"
+ssh "$HOST" 'mkdir -p ~/.schmux'
 rsync -avz --delete --delete-excluded \
     --exclude '.git/' \
     --filter=':- .gitignore' \
-    "$SCRIPT_DIR/" "$HOST:.macmini-setup/"
+    "$SCRIPT_DIR/" "$HOST:.schmux/"
 
-print -P "%F{blue}[deploy]%f running setup.sh on $HOST"
-ssh -t "$HOST" 'cd ~/.macmini-setup && chmod +x setup.sh files/*.sh && ./setup.sh'
+printf "${_blue}[deploy]${_reset} running setup.sh on %s\n" "$HOST"
+ssh -t "$HOST" 'cd ~/.schmux && chmod +x setup.sh files/*.sh && ./setup.sh'
 
-print -P "%F{green}[deploy]%f done. Disconnect any current SSH sessions and reconnect to test."
+printf "${_green}[deploy]${_reset} done. Disconnect any current SSH sessions and reconnect to test.\n"

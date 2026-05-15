@@ -1,17 +1,11 @@
-#!/bin/zsh
-# View a tmux session log with ANSI colors rendered (default), or stripped (--plain).
-#
-# Usage:
-#   tmux-log-view <file>            render with colors via less -R
-#   tmux-log-view --plain <file>    strip ANSI, paginate
-#   tmux-log-view --list            list logs (most recent first)
-#   tmux-log-view --latest          open the most recent pane log
-#   tmux-log-view --grep <pattern>  ANSI-stripped grep across all logs
+#!/bin/bash
+# View a schmux session log with ANSI colors rendered (default), or stripped (--plain).
 
 set -u
 
 USER_NAME="${USER:-$(whoami)}"
-LOG_ROOT="/usr/local/var/log/tmux/${USER_NAME}"
+LOG_ROOT="$HOME/.local/var/log/schmux"
+OS=$(uname -s)
 
 usage() {
     cat <<'EOF'
@@ -41,15 +35,27 @@ read_maybe_gz() {
     fi
 }
 
+# Platform-specific: get mtime and path as "EPOCH PATH"
+stat_mtime_name() {
+    if [[ "$OS" == "Darwin" ]]; then
+        stat -f "%m %N" "$1"
+    else
+        stat -c "%Y %n" "$1"
+    fi
+}
+
 case "${1:-}" in
     ""|-h|--help)
         usage; exit 0 ;;
     --list)
-        find "$LOG_ROOT" -type f \( -name "*.log" -o -name "*.log.gz" \) -exec stat -f "%m %N" {} + 2>/dev/null \
-            | sort -rn | awk '{ ts=$1; $1=""; printf "%s  %s\n", strftime("%Y-%m-%d %H:%M:%S", ts), substr($0,2) }'
+        find "$LOG_ROOT" -type f \( -name "*.log" -o -name "*.log.gz" \) -print0 2>/dev/null \
+            | while IFS= read -r -d '' f; do stat_mtime_name "$f"; done \
+            | sort -rn \
+            | awk '{ ts=$1; $1=""; printf "%s  %s\n", strftime("%Y-%m-%d %H:%M:%S", ts), substr($0,2) }'
         ;;
     --latest)
-        latest=$(find "$LOG_ROOT" -type f -name "*-pane-*.log" -exec stat -f "%m %N" {} + 2>/dev/null \
+        latest=$(find "$LOG_ROOT" -type f -name "*-pane-*.log" -print0 2>/dev/null \
+            | while IFS= read -r -d '' f; do stat_mtime_name "$f"; done \
             | sort -rn | head -1 | cut -d' ' -f2-)
         if [[ -z "$latest" ]]; then
             echo "No pane logs found under $LOG_ROOT" >&2

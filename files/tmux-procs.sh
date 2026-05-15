@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/bin/bash
 # On-demand process tree dump for the current SSH user.
 
 set -u
@@ -20,5 +20,6 @@ esac
 
 USER_NAME="${USER:-$(whoami)}"
 
-print -P "%F{cyan}=== $(date -Iseconds) processes for $USER_NAME on $(hostname -s) ===%f"
+printf '\033[36m=== %s processes for %s on %s ===\033[0m\n' \
+    "$(date +%Y-%m-%dT%H:%M:%S%z)" "$USER_NAME" "$(hostname -s)"
 ps -u "$USER_NAME" -o pid,ppid,stat,lstart,etime,%cpu,%mem,command
