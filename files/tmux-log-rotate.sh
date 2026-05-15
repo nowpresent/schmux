@@ -1,9 +1,28 @@
 #!/bin/zsh
 # Daily log rotation for /usr/local/var/log/tmux.
-# Compress logs older than 7 days (gzip), delete older than 30 days.
-# Run via launchd (com.local.tmux-log-rotate) at 03:15 daily.
+# Normally run by launchd (com.local.tmux-log-rotate) at 03:15 daily.
 
 set -u
+
+usage() {
+    cat <<'EOF'
+Usage: tmux-log-rotate.sh [--help]
+
+Rotates tmux session logs under /usr/local/var/log/tmux/.
+Normally invoked by launchd at 03:15 daily; can also be run manually.
+
+Policy:
+  - Compress (gzip) logs older than 7 days
+  - Delete logs older than 30 days
+  - Remove empty date directories
+
+Log location: /usr/local/var/log/tmux/
+EOF
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
 
 LOG_ROOT="/usr/local/var/log/tmux"
 [[ ! -d "$LOG_ROOT" ]] && exit 0

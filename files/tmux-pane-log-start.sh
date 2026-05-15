@@ -2,11 +2,31 @@
 # Invoked by tmux hooks (session-created, after-new-window, after-split-window).
 # Starts pipe-pane logging for the given pane to a date-stamped file.
 # Idempotent: tmux pipe-pane -o is a no-op if a pipe already exists for the pane.
-#
-# Usage: tmux-pane-log-start.sh <pane_id>   (e.g. %0, %1, ...)
 
 set -u
 umask 077  # log files owner-only — defense-in-depth on top of the 700 parent dir
+
+usage() {
+    cat <<'EOF'
+Usage: tmux-pane-log-start.sh <pane_id>
+
+Starts pipe-pane logging for a tmux pane to a date-stamped log file.
+Called automatically by tmux hooks; not typically invoked directly.
+
+Arguments:
+  <pane_id>    tmux pane ID (e.g. %0, %1)
+
+Log location: /usr/local/var/log/tmux/<user>/<YYYY-MM-DD>/<HHMMSS>-pane-<id>.log
+EOF
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
+
+if [[ $# -lt 1 ]]; then
+    usage >&2; exit 1
+fi
 
 PANE_ID="$1"
 USER_NAME="${USER:-$(whoami)}"

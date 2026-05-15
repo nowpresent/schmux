@@ -1,12 +1,37 @@
 #!/bin/zsh
 # Sets up tmux SSH session logging on this host.
-# Idempotent: safe to run multiple times.
-# Backs up existing ~/.tmux.conf, ~/.zprofile, ~/.zshrc to ~/.config-backups/<ts>/
-# before any modification.
-#
-# Run on the target machine (local or via deploy.sh).
 
 set -eu
+
+usage() {
+    cat <<'EOF'
+Usage: setup.sh [--help]
+
+Installs tmux SSH session logging on this macOS host. Idempotent — safe to run
+multiple times.
+
+What it does:
+  1. Backs up ~/.tmux.conf, ~/.zprofile, ~/.zshrc to ~/.config-backups/<timestamp>/
+  2. Installs tmux and ansifilter via Homebrew if missing
+  3. Creates log directory at /usr/local/var/log/tmux/<user>/
+  4. Installs helper scripts to ~/.local/bin/
+  5. Installs ~/.tmux.conf with per-pane logging hooks
+  6. Appends SSH launcher block to ~/.zprofile
+  7. Installs log rotation launchd daemon and helper dirs (runs daily at 03:15)
+  8. Registers this user in the daemon's user registry (used by uninstall.sh)
+
+Run via deploy.sh from your local machine, or directly on the target host after
+syncing this repo to ~/.macmini-setup/:
+
+  cd ~/.macmini-setup && ./setup.sh
+
+Requires: macOS, Homebrew, sudo (for log directory and launchd setup)
+EOF
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
 
 SCRIPT_DIR="${0:A:h}"
 FILES_DIR="${SCRIPT_DIR}/files"
@@ -51,8 +76,9 @@ log "  brew at $BREW"
 eval "$("$BREW" shellenv)"
 
 log "Checking tmux + ansifilter"
+_installed=$("$BREW" list --formula 2>/dev/null)
 for pkg in tmux ansifilter; do
-    if ! "$BREW" list --formula 2>/dev/null | grep -qx "$pkg"; then
+    if ! grep -qx "$pkg" <<< "$_installed"; then
         log "  installing $pkg"
         "$BREW" install "$pkg"
     else
@@ -63,8 +89,9 @@ done
 # 3. Log directory
 log "Creating $LOG_ROOT/$USER_NAME"
 sudo mkdir -p "$LOG_ROOT/$USER_NAME"
-sudo chown -R "${USER_NAME}:staff" "$LOG_ROOT"
+sudo chown root:staff "$LOG_ROOT"
 sudo chmod 750 "$LOG_ROOT"
+sudo chown "${USER_NAME}:staff" "$LOG_ROOT/$USER_NAME"
 chmod 700 "$LOG_ROOT/$USER_NAME"
 
 # 4. Install scripts to ~/.local/bin (already on PATH via the user's existing
@@ -110,15 +137,20 @@ sudo mkdir -p "$ROTATE_DIR" "$ROTATE_LOG_DIR"
 sudo chown root:wheel "$ROTATE_DIR" "$ROTATE_LOG_DIR"
 sudo chmod 755 "$ROTATE_DIR"
 sudo chmod 700 "$ROTATE_LOG_DIR"
+# Register this user so uninstall.sh knows when it's the last active install
+USERS_DIR="$ROTATE_DIR/users"
+sudo mkdir -p "$USERS_DIR"
+sudo chown root:wheel "$USERS_DIR"
+sudo chmod 755 "$USERS_DIR"
+sudo touch "$USERS_DIR/$USER_NAME"
+sudo chown root:wheel "$USERS_DIR/$USER_NAME"
+sudo chmod 644 "$USERS_DIR/$USER_NAME"
+log "  registered user $USER_NAME"
+
 sudo install -m 755 -o root -g wheel "$FILES_DIR/tmux-log-rotate.sh" "$ROTATE_DIR/tmux-log-rotate.sh"
 sudo install -m 644 -o root -g wheel "$FILES_DIR/com.local.tmux-log-rotate.plist" /Library/LaunchDaemons/com.local.tmux-log-rotate.plist
 
-# Migrate from a previous install location, if any. Idempotent.
-if [[ -e /usr/local/bin/tmux-log-rotate.sh ]]; then
-    log "  removing legacy /usr/local/bin/tmux-log-rotate.sh"
-    sudo rm -f /usr/local/bin/tmux-log-rotate.sh
-fi
-
+sudo rm -f /usr/local/bin/tmux-log-rotate.sh  # migrate from legacy install location
 sudo launchctl unload /Library/LaunchDaemons/com.local.tmux-log-rotate.plist 2>/dev/null || true
 sudo launchctl load -w /Library/LaunchDaemons/com.local.tmux-log-rotate.plist
 log "  launchd job loaded (runs daily at 03:15)"

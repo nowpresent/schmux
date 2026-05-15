@@ -1,13 +1,33 @@
 #!/bin/zsh
 # Deploys the tmux SSH logging setup to a remote host via rsync + ssh.
-# Usage: ./deploy.sh <ssh-host>
-# Example: ./deploy.sh user@hostname.example.com
 
 set -eu
 
+usage() {
+    cat <<'EOF'
+Usage: deploy.sh <ssh-host>
+
+Deploys the tmux SSH logging setup to a remote macOS host.
+
+Arguments:
+  <ssh-host>    Target SSH host (e.g. user@hostname.example.com)
+
+Steps:
+  1. Verifies SSH reachability
+  2. Syncs project files to ~/.macmini-setup/ on the remote host
+  3. Runs setup.sh on the remote host
+
+Example:
+  ./deploy.sh user@hostname.example.com
+EOF
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
+
 if [[ $# -ne 1 ]]; then
-    print "Usage: $0 <ssh-host>" >&2
-    print "Example: $0 user@hostname.example.com" >&2
+    usage >&2
     exit 1
 fi
 

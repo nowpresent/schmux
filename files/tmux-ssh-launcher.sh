@@ -83,16 +83,14 @@ print -P "  %F{244}Tools   tmux-log-view --latest | --list | --grep PAT     tmux
 print -P "  %F{244}Detach  Ctrl-b d  (sessions persist across SSH disconnects)%f"
 print ""
 
-# Unified header — same shape regardless of count. Bold title between cyan
-# rules. No background fill so theme-remapped palette slots can't make it
-# unreadable.
+# No background fill — theme-remapped palette slots can make it unreadable.
 print -P "%F{cyan}${RULE}%f"
 print -P "  %B${SESSION_COUNT} tmux session$([[ $SESSION_COUNT -eq 1 ]] || echo s) on ${HOST_SHORT}%b"
 print -P "%F{cyan}${RULE}%f"
 print ""
 
 if (( SESSION_COUNT > 0 )); then
-    local i=1
+    i=1
     for _name in "${session_names[@]}"; do
         print -P "    %F{green}%B${i})%b%f  %B${_name}%b  %F{244}— ${session_meta[$_name]}%f"
         ((i++))

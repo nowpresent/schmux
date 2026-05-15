@@ -1,9 +1,29 @@
 #!/bin/zsh
 # Removes the tmux SSH logging setup.
-# Logs under /usr/local/var/log/tmux/ are preserved.
-# Backups under ~/.config-backups/ are preserved.
 
 set -eu
+
+usage() {
+    cat <<'EOF'
+Usage: uninstall.sh [--help]
+
+Removes the tmux SSH logging setup from this host.
+
+What is removed:
+  - SSH launcher block from ~/.zprofile
+  - Managed ~/.tmux.conf (only if installed by setup.sh)
+  - Helper scripts from ~/.local/bin/
+  - launchd log rotation daemon and its plist (only if no other users are registered)
+
+What is preserved:
+  - Logs at /usr/local/var/log/tmux/
+  - Config backups at ~/.config-backups/
+EOF
+}
+
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+esac
 
 USER_NAME="${USER:-$(whoami)}"
 LOCAL_BIN="${HOME}/.local/bin"
@@ -32,12 +52,30 @@ for s in tmux-ssh-launcher.sh tmux-pane-log-start.sh proctree-snapshotter.sh tmu
 done
 log "removed scripts from $LOCAL_BIN"
 
-# 4. Unload + remove launchd job and rotation script
-sudo launchctl unload /Library/LaunchDaemons/com.local.tmux-log-rotate.plist 2>/dev/null || true
-sudo rm -f /Library/LaunchDaemons/com.local.tmux-log-rotate.plist
-sudo rm -rf "/Library/Application Support/com.local.tmux-log-rotate"
-sudo rm -rf /Library/Logs/com.local.tmux-log-rotate
-sudo rm -f /usr/local/bin/tmux-log-rotate.sh   # legacy install location
-log "unloaded launchd job and removed rotator script"
+# 4. Deregister user; remove launchd daemon only if no other users remain
+ROTATE_DIR="/Library/Application Support/com.local.tmux-log-rotate"
+ROTATE_LOG_DIR="/Library/Logs/com.local.tmux-log-rotate"
+USERS_DIR="$ROTATE_DIR/users"
+LOG_ROOT="/usr/local/var/log/tmux"
 
-log "Done. Logs preserved at /usr/local/var/log/tmux/. Backups at ~/.config-backups/."
+if [[ ! -d "$USERS_DIR" ]]; then
+    log "  user registry not found (legacy install) — keeping launchd daemon"
+    log "  Re-run setup.sh for each user to register, then uninstall again to remove"
+else
+    sudo rm -f "$USERS_DIR/$USER_NAME"
+    remaining=$(ls -1 "$USERS_DIR" 2>/dev/null | tr '\n' ' ')
+    remaining="${remaining% }"
+    if [[ -n "$remaining" ]]; then
+        log "  other users still registered: ${remaining}— keeping launchd daemon"
+    else
+        sudo launchctl unload /Library/LaunchDaemons/com.local.tmux-log-rotate.plist 2>/dev/null || true
+        sudo rm -f /Library/LaunchDaemons/com.local.tmux-log-rotate.plist
+        sudo rm -rf "$ROTATE_DIR"
+        sudo rm -rf "$ROTATE_LOG_DIR"
+        sudo rm -f /usr/local/bin/tmux-log-rotate.sh   # legacy install location
+        log "  last registered user — removed launchd daemon and rotator"
+    fi
+fi
+
+log "Done."
+log "  Preserved: $LOG_ROOT/$USER_NAME/ (logs)  ~/.config-backups/ (backups)"
