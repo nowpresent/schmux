@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ filename }} — schmux-web{% endblock %}
+{% block content %}
+<p class="muted" style="margin-bottom:0.8rem">
+  <a href="/">← sessions</a> /
+  <a href="/session/{{ session_name }}">{{ session_name }}</a> /
+  {{ filename }}
+  <span style="margin-left:0.8rem"><a href="/raw/{{ session_name }}/{{ filename }}">raw</a></span>
+</p>
+
+{% if not used_ansi2html %}
+<div class="notice">
+  Install <code>ansi2html</code> for color rendering:
+  <code>pip3 install --user ansi2html</code>
+</div>
+{% endif %}
+
+<div>{{ content | safe }}</div>
+{% endblock %}

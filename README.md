@@ -102,6 +102,43 @@ files/
   schmux-log-rotate.timer              → ~/.config/systemd/user/ (Linux)
 ```
 
+## Web Interface
+
+schmux-web is an optional Python-based log browser that lists all recorded sessions and lets you view pane output, SSH metadata, and process tree snapshots from a browser.
+
+### Prerequisites (remote host)
+
+```sh
+pip3 install --user "fastapi" "uvicorn[standard]"
+# optional — enables ANSI color rendering in pane logs:
+pip3 install --user ansi2html
+```
+
+### Deploy
+
+```sh
+./deploy.sh --with-web user@host
+```
+
+schmux-web runs at `http://127.0.0.1:8765` on the remote host (localhost only).
+
+### External access via Cloudflare tunnel
+
+Install [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) on the remote host, then:
+
+```sh
+cloudflared login
+cloudflared tunnel create schmux-<hostname>
+cloudflared tunnel route dns schmux-<hostname> schmux.example.com
+cloudflared tunnel --url http://localhost:8765 run schmux-<hostname>
+```
+
+Access schmux-web at `https://schmux.example.com`.
+
+### Live terminal access
+
+For interactive terminal access to live sessions, deploy [agentboard](https://github.com/gbasin/agentboard) on the same host. schmux-web's homepage links to agentboard when it's running on `localhost:3000`.
+
 ## Uninstall
 
 ```sh

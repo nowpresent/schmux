@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Search — schmux-web{% endblock %}
+{% block content %}
+<h1>Search</h1>
+
+<form class="search-form" method="get" action="/search">
+  <input type="text" name="q" value="{{ q }}" placeholder="regex or plain text…" autofocus>
+  <button type="submit">Search</button>
+</form>
+
+{% if q %}
+  {% if total == 0 %}
+    <p class="muted">No results for <strong>{{ q }}</strong>.</p>
+  {% else %}
+    <p class="muted">
+      {{ total }} hit(s){% if truncated %} (truncated at 500){% endif %}
+      for <strong>{{ q }}</strong>
+    </p>
+
+    {% for session_name, hits in grouped.items() %}
+    <div class="hit-block">
+      <div class="hit-file">
+        <a href="/session/{{ session_name }}">{{ session_name }}</a>
+      </div>
+      {% for hit in hits %}
+      <div class="hit-line">
+        <span class="hit-lineno">{{ hit.filename }}:{{ hit.line_number }}</span>
+        <span>{{ highlight(hit.line_text, q) | safe }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  {% endif %}
+{% endif %}
+{% endblock %}

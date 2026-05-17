@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}schmux-web{% endblock %}</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 14px; }
+  body {
+    background: #1a1a1a;
+    color: #d4d4d4;
+    font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    min-height: 100vh;
+  }
+  a { color: #569cd6; text-decoration: none; }
+  a:hover { text-decoration: underline; color: #79c0ff; }
+  nav {
+    background: #252526;
+    border-bottom: 1px solid #333;
+    padding: 0.6rem 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  nav .brand { font-weight: 700; color: #ccc; letter-spacing: 0.05em; }
+  nav .brand span { color: #569cd6; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.2rem; }
+  h1 { font-size: 1.2rem; font-weight: 600; color: #ccc; margin-bottom: 1rem; }
+  h2 { font-size: 1rem; font-weight: 600; color: #aaa; margin: 1.2rem 0 0.6rem; }
+  .badge {
+    display: inline-block;
+    background: #2d2d2d;
+    border: 1px solid #444;
+    border-radius: 3px;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.8rem;
+    color: #aaa;
+  }
+  .banner {
+    background: #1e3a5f;
+    border: 1px solid #2d5a9e;
+    border-radius: 4px;
+    padding: 0.6rem 1rem;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+  }
+  .notice {
+    background: #2d2d1a;
+    border: 1px solid #555;
+    border-radius: 4px;
+    padding: 0.5rem 0.8rem;
+    margin-bottom: 0.8rem;
+    font-size: 0.85rem;
+    color: #bbb;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; color: #888; font-weight: 500; padding: 0.3rem 0.5rem; border-bottom: 1px solid #333; }
+  td { padding: 0.35rem 0.5rem; border-bottom: 1px solid #2a2a2a; }
+  tr:hover td { background: #222; }
+  .muted { color: #666; font-size: 0.85rem; }
+  .search-form { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+  .search-form input[type=text] {
+    flex: 1;
+    background: #252526;
+    border: 1px solid #444;
+    color: #d4d4d4;
+    padding: 0.4rem 0.6rem;
+    border-radius: 3px;
+    font-family: inherit;
+    font-size: 0.9rem;
+  }
+  .search-form input[type=text]:focus { outline: none; border-color: #569cd6; }
+  .search-form button {
+    background: #2d5a9e;
+    border: none;
+    color: #d4d4d4;
+    padding: 0.4rem 0.8rem;
+    border-radius: 3px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.9rem;
+  }
+  .search-form button:hover { background: #3a6db5; }
+  .hit-block { margin-bottom: 1rem; }
+  .hit-file { color: #888; font-size: 0.8rem; margin-bottom: 0.3rem; }
+  .hit-line { font-size: 0.85rem; padding: 0.2rem 0.4rem; }
+  .hit-lineno { color: #666; min-width: 3rem; display: inline-block; }
+  mark { background: #5a4a00; color: #ffd700; border-radius: 2px; padding: 0 2px; }
+  details > summary { cursor: pointer; color: #888; font-size: 0.85rem; padding: 0.3rem 0; user-select: none; }
+  details > summary:hover { color: #aaa; }
+  details[open] > summary { color: #aaa; }
+  pre.log {
+    background: #111;
+    border: 1px solid #2a2a2a;
+    border-radius: 4px;
+    padding: 0.8rem;
+    overflow-x: auto;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .meta-grid { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; font-size: 0.9rem; }
+  .meta-grid .key { color: #888; }
+  .pane-tab-list { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
+  .pane-tab {
+    background: #252526;
+    border: 1px solid #444;
+    border-radius: 3px;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.82rem;
+    color: #aaa;
+  }
+  .pane-tab:hover { border-color: #569cd6; color: #569cd6; }
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">schmux<span>-web</span></span>
+  <a href="/">sessions</a>
+  <a href="/search">search</a>
+</nav>
+<div class="container">
+{% block content %}{% endblock %}
+</div>
+</body>
+</html>

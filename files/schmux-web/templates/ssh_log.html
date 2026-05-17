@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ filename }} — schmux-web{% endblock %}
+{% block content %}
+<p class="muted" style="margin-bottom:0.8rem">
+  <a href="/">← sessions</a> /
+  <a href="/session/{{ session_name }}">{{ session_name }}</a> /
+  {{ filename }}
+  <span style="margin-left:0.8rem"><a href="/raw/{{ session_name }}/{{ filename }}">raw</a></span>
+</p>
+
+<h1>SSH connection log</h1>
+
+{% set ns = namespace(header_done=false) %}
+<div class="meta-grid" style="margin-bottom:1.2rem">
+{% for line in content.splitlines() %}
+{% if line.startswith("=== ssh login") %}
+  <span class="key">login</span><span>{{ line.replace("=== ssh login ", "").replace(" ===", "") }}</span>
+{% elif "=" in line and not line.startswith("===") and not ns.header_done %}
+  {% set parts = line.split("=", 1) %}
+  <span class="key">{{ parts[0] }}</span><span>{{ parts[1] }}</span>
+{% elif line.startswith("===") %}
+  {% set ns.header_done = true %}
+{% endif %}
+{% endfor %}
+</div>
+
+<h2>Full log</h2>
+<pre class="log">{{ content }}</pre>
+{% endblock %}
