@@ -63,6 +63,16 @@ OS=$(uname -s)
 [[ "$OS" == "Darwin" || "$OS" == "Linux" ]] || err "Unsupported OS: $OS (macOS and Linux only)"
 [[ -d "$FILES_DIR" ]] || err "files/ dir not found at $FILES_DIR"
 
+# Ensure Homebrew is on PATH so prerequisite checks find brew-installed tools
+# (tmux, ansifilter, uv) when setup runs via a non-login SSH shell.
+for __brew_cand in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [[ -x "$__brew_cand" ]]; then
+        eval "$("$__brew_cand" shellenv)"
+        break
+    fi
+done
+unset __brew_cand
+
 # 1. Prerequisites
 log "Checking prerequisites"
 _missing=()
@@ -252,16 +262,14 @@ WEBPLISTEOF
     fi
 fi
 
-# 8. Optionally kill existing tmux server so the new config takes effect
+# 8. Reload the new config into any running tmux server (non-destructive).
+# Applies updated options and the pipe-pane logging hooks live, without killing
+# sessions or the processes running in them.
 if pgrep -u "$USER_NAME" -x tmux >/dev/null 2>&1; then
-    printf "${_yellow}[setup]${_reset} An existing tmux server is running.\n"
-    printf 'Kill it now so the new config applies to fresh sessions? [y/N] '
-    read -r ans
-    if [[ "$ans" == "y" || "$ans" == "Y" ]]; then
-        tmux kill-server 2>/dev/null || true
-        log "  tmux server killed"
+    if tmux source-file "$HOME/.tmux.conf" 2>/dev/null; then
+        log "  reloaded ~/.tmux.conf into the running tmux server (sessions preserved)"
     else
-        warn "  skipped. Existing panes will keep using the old config until manually killed."
+        warn "  could not reload config into the running server; new sessions will still pick it up"
     fi
 fi
 
