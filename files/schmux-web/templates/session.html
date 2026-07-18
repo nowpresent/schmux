@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ session.session_name }} — schmux-web{% endblock %}
+{% block content %}
+<p class="muted" style="margin-bottom:0.8rem">
+  <a href="/">← sessions</a>
+</p>
+
+<h1>{{ session.label or session.session_name }}</h1>
+
+<div class="meta-grid" style="margin-bottom:1.2rem">
+  <span class="key">session</span><span>{{ session.session_name }}</span>
+  <span class="key">date</span><span>{{ session.date }}</span>
+  <span class="key">time</span><span>{{ session.time_str }}</span>
+  <span class="key">from</span><span>{{ session.ip or "—" }}</span>
+</div>
+
+{% if session.pane_log_paths %}
+<h2>Pane logs</h2>
+<div class="pane-tab-list">
+  {% for path in session.pane_log_paths %}
+  {% set fname = path.split("/")[-1] %}
+  <a class="pane-tab" href="/log/{{ session.session_name }}/{{ fname }}">{{ fname }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<h2>SSH connection log</h2>
+{% set ssh_fname = session.ssh_log_path.split("/")[-1] %}
+<a href="/log/{{ session.session_name }}/{{ ssh_fname }}">{{ ssh_fname }}</a>
+<span class="muted" style="margin-left:0.6rem">
+  <a href="/raw/{{ session.session_name }}/{{ ssh_fname }}">raw</a>
+</span>
+
+{% if session.proctree_path %}
+<h2>Process tree</h2>
+{% set pt_fname = session.proctree_path.split("/")[-1] %}
+<a href="/log/{{ session.session_name }}/{{ pt_fname }}">{{ pt_fname }}</a>
+<span class="muted" style="margin-left:0.6rem">
+  <a href="/raw/{{ session.session_name }}/{{ pt_fname }}">raw</a>
+</span>
+{% endif %}
+{% endblock %}

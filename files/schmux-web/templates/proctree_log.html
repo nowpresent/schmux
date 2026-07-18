@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ filename }} — schmux-web{% endblock %}
+{% block content %}
+<p class="muted" style="margin-bottom:0.8rem">
+  <a href="/">← sessions</a> /
+  <a href="/session/{{ session_name }}">{{ session_name }}</a> /
+  {{ filename }}
+  <span style="margin-left:0.8rem"><a href="/raw/{{ session_name }}/{{ filename }}">raw</a></span>
+</p>
+
+<h1>Process tree snapshots</h1>
+<p class="muted" style="margin-bottom:1rem">{{ snapshots | length }} snapshot(s)</p>
+
+{% for snap in snapshots %}
+<details {% if loop.first %}open{% endif %} style="margin-bottom:0.6rem">
+  <summary>{{ snap.header }}</summary>
+  <pre class="log" style="margin-top:0.4rem">{{ snap.lines | join("\n") }}</pre>
+</details>
+{% endfor %}
+
+{% if not snapshots %}
+<p class="muted">No snapshots found.</p>
+{% endif %}
+{% endblock %}

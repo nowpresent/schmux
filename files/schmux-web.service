@@ -1,0 +1,14 @@
+[Unit]
+Description=schmux web log browser
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/schmux-web --host 127.0.0.1 --port 8765
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:%h/.local/var/log/schmux/web.stdout.log
+StandardError=append:%h/.local/var/log/schmux/web.stderr.log
+
+[Install]
+WantedBy=default.target

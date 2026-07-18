@@ -5,7 +5,7 @@ set -eu
 
 usage() {
     cat <<'EOF'
-Usage: setup.sh [--help]
+Usage: setup.sh [--with-web] [--help]
 
 Installs schmux tmux SSH session logging on this macOS or Linux host.
 Idempotent — safe to run multiple times.
@@ -19,9 +19,16 @@ What it does:
   6. Appends schmux block to ~/.bash_profile
   7. Installs user-level log rotation daemon (launchd on macOS, systemd on Linux)
 
+Options:
+  --with-web   Also install schmux-web (Python log browser at http://127.0.0.1:8765)
+               Requires: python3, uv
+                 macOS:  brew install python3 uv
+                 Debian: curl -LsSf https://astral.sh/uv/install.sh | sh
+               Dependencies are installed automatically into a uv virtualenv.
+
 Run via deploy.sh from your local machine, or directly on the target host:
 
-  cd ~/.schmux && ./setup.sh
+  cd ~/.schmux && ./setup.sh [--with-web]
 
 Requires: tmux, ansifilter (install manually before running — see Prerequisites below)
   macOS:  brew install tmux ansifilter
@@ -29,9 +36,15 @@ Requires: tmux, ansifilter (install manually before running — see Prerequisite
 EOF
 }
 
-case "${1:-}" in
-    -h|--help) usage; exit 0 ;;
-esac
+WITH_WEB=0
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h|--help)   usage; exit 0 ;;
+        --with-web)  WITH_WEB=1 ;;
+        *)           printf 'setup.sh: unknown option: %s\n' "$1" >&2; usage >&2; exit 1 ;;
+    esac
+    shift
+done
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 FILES_DIR="$SCRIPT_DIR/files"
@@ -50,6 +63,16 @@ OS=$(uname -s)
 [[ "$OS" == "Darwin" || "$OS" == "Linux" ]] || err "Unsupported OS: $OS (macOS and Linux only)"
 [[ -d "$FILES_DIR" ]] || err "files/ dir not found at $FILES_DIR"
 
+# Ensure Homebrew is on PATH so prerequisite checks find brew-installed tools
+# (tmux, ansifilter, uv) when setup runs via a non-login SSH shell.
+for __brew_cand in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [[ -x "$__brew_cand" ]]; then
+        eval "$("$__brew_cand" shellenv)"
+        break
+    fi
+done
+unset __brew_cand
+
 # 1. Prerequisites
 log "Checking prerequisites"
 _missing=()
@@ -62,6 +85,21 @@ if [[ ${#_missing[@]} -gt 0 ]]; then
   Debian: sudo apt install ${_missing[*]}"
 fi
 log "  tmux and ansifilter present"
+
+if [[ "$WITH_WEB" -eq 1 ]]; then
+    log "Checking web prerequisites (--with-web)"
+    if ! command -v python3 >/dev/null 2>&1; then
+        err "python3 not found
+  macOS:  brew install python3
+  Debian: sudo apt install python3"
+    fi
+    if ! command -v uv >/dev/null 2>&1; then
+        err "uv not found
+  macOS:  brew install uv
+  Any:    curl -LsSf https://astral.sh/uv/install.sh | sh"
+    fi
+    log "  python3 and uv present"
+fi
 
 # 2. Backups
 log "Backing up existing configs to $BACKUP_DIR"
@@ -88,6 +126,29 @@ done
 
 ln -sf "$LOCAL_BIN/tmux-log-view.sh" "$LOCAL_BIN/tmux-log-view"
 ln -sf "$LOCAL_BIN/tmux-procs.sh"    "$LOCAL_BIN/tmux-procs"
+
+if [[ "$WITH_WEB" -eq 1 ]]; then
+    log "Installing schmux-web"
+    WEB_LIB="$HOME/.local/lib/schmux-web"
+    mkdir -p "$WEB_LIB"
+    for f in schmux_web.py log_parser.py ansi_renderer.py web_app.py requirements.txt; do
+        install -m 644 "$FILES_DIR/schmux-web/$f" "$WEB_LIB/$f"
+        log "  installed $f"
+    done
+    cp -r "$FILES_DIR/schmux-web/templates" "$WEB_LIB/"
+    log "  installed templates/"
+    log "  creating virtualenv and installing dependencies (uv)"
+    uv venv "$WEB_LIB/.venv" --quiet
+    uv pip install --quiet --python "$WEB_LIB/.venv/bin/python" -r "$WEB_LIB/requirements.txt"
+    log "  dependencies installed"
+    cat > "$LOCAL_BIN/schmux-web" <<'SHEOF'
+#!/bin/bash
+exec "$HOME/.local/lib/schmux-web/.venv/bin/python" \
+     "$HOME/.local/lib/schmux-web/schmux_web.py" "$@"
+SHEOF
+    chmod 755 "$LOCAL_BIN/schmux-web"
+    log "  installed schmux-web entry point"
+fi
 
 # 5. tmux config
 log "Installing ~/.tmux.conf"
@@ -153,18 +214,65 @@ else
     log "  systemd user timer enabled (runs daily at 03:15)"
 fi
 
-# 8. Optionally kill existing tmux server so the new config takes effect
-if pgrep -u "$USER_NAME" -x tmux >/dev/null 2>&1; then
-    printf "${_yellow}[setup]${_reset} An existing tmux server is running.\n"
-    printf 'Kill it now so the new config applies to fresh sessions? [y/N] '
-    read -r ans
-    if [[ "$ans" == "y" || "$ans" == "Y" ]]; then
-        tmux kill-server 2>/dev/null || true
-        log "  tmux server killed"
+if [[ "$WITH_WEB" -eq 1 ]]; then
+    log "Installing schmux-web daemon"
+    VENV_PYTHON="$HOME/.local/lib/schmux-web/.venv/bin/python"
+    WEB_SCRIPT="$HOME/.local/lib/schmux-web/schmux_web.py"
+    if [[ "$OS" == "Darwin" ]]; then
+        LAUNCH_AGENTS="$HOME/Library/LaunchAgents"
+        WEB_PLIST="$LAUNCH_AGENTS/com.local.schmux-web.plist"
+        mkdir -p "$LAUNCH_AGENTS"
+        cat > "$WEB_PLIST" <<WEBPLISTEOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.local.schmux-web</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>$VENV_PYTHON</string>
+        <string>$WEB_SCRIPT</string>
+        <string>--host</string>
+        <string>127.0.0.1</string>
+        <string>--port</string>
+        <string>8765</string>
+    </array>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>$LOG_ROOT/web.stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string>$LOG_ROOT/web.stderr.log</string>
+    <key>RunAtLoad</key>
+    <true/>
+</dict>
+</plist>
+WEBPLISTEOF
+        launchctl unload "$WEB_PLIST" 2>/dev/null || true
+        launchctl load -w "$WEB_PLIST"
+        log "  launchd agent loaded (schmux-web at http://127.0.0.1:8765)"
     else
-        warn "  skipped. Existing panes will keep using the old config until manually killed."
+        SYSTEMD_USER="${SYSTEMD_USER:-$HOME/.config/systemd/user}"
+        mkdir -p "$SYSTEMD_USER"
+        install -m 644 "$FILES_DIR/schmux-web.service" "$SYSTEMD_USER/schmux-web.service"
+        systemctl --user daemon-reload
+        systemctl --user enable --now schmux-web.service
+        log "  systemd service enabled (schmux-web at http://127.0.0.1:8765)"
+    fi
+fi
+
+# 8. Reload the new config into any running tmux server (non-destructive).
+# Applies updated options and the pipe-pane logging hooks live, without killing
+# sessions or the processes running in them.
+if pgrep -u "$USER_NAME" -x tmux >/dev/null 2>&1; then
+    if tmux source-file "$HOME/.tmux.conf" 2>/dev/null; then
+        log "  reloaded ~/.tmux.conf into the running tmux server (sessions preserved)"
+    else
+        warn "  could not reload config into the running server; new sessions will still pick it up"
     fi
 fi
 
 log "Done. Backup: $BACKUP_DIR"
 log "Test by logging out and SSHing back in."
+[[ "$WITH_WEB" -eq 1 ]] && log "  schmux-web running at http://127.0.0.1:8765"
