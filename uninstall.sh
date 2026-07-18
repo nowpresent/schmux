@@ -14,6 +14,7 @@ What is removed:
   - Managed ~/.tmux.conf (only if installed by setup.sh)
   - Helper scripts from ~/.local/bin/
   - User-level log rotation daemon (launchd on macOS, systemd on Linux)
+  - schmux-web scripts, virtualenv (~/.local/lib/schmux-web/), and daemon if present
 
 What is preserved:
   - Logs at ~/.local/var/log/schmux/
@@ -50,25 +51,35 @@ elif [[ -f "$HOME/.tmux.conf" ]]; then
 fi
 
 # 3. Remove scripts from ~/.local/bin
-for s in tmux-ssh-launcher.sh tmux-pane-log-start.sh proctree-snapshotter.sh tmux-log-view.sh tmux-procs.sh tmux-log-rotate.sh tmux-log-view tmux-procs; do
+for s in tmux-ssh-launcher.sh tmux-pane-log-start.sh proctree-snapshotter.sh tmux-log-view.sh tmux-procs.sh tmux-log-rotate.sh tmux-log-view tmux-procs schmux-web.py schmux-web; do
     rm -f "$LOCAL_BIN/$s"
 done
+rm -rf "$HOME/.local/lib/schmux-web"
 log "removed scripts from $LOCAL_BIN"
 
 # 4. Remove user-level log rotation daemon
 if [[ "$OS" == "Darwin" ]]; then
-    PLIST="$HOME/Library/LaunchAgents/com.local.schmux-log-rotate.plist"
+    LAUNCH_AGENTS="$HOME/Library/LaunchAgents"
+    PLIST="$LAUNCH_AGENTS/com.local.schmux-log-rotate.plist"
     if [[ -f "$PLIST" ]]; then
         launchctl unload "$PLIST" 2>/dev/null || true
         rm -f "$PLIST"
-        log "removed launchd user agent"
+        log "removed log rotation launchd agent"
+    fi
+    WEB_PLIST="$LAUNCH_AGENTS/com.local.schmux-web.plist"
+    if [[ -f "$WEB_PLIST" ]]; then
+        launchctl unload "$WEB_PLIST" 2>/dev/null || true
+        rm -f "$WEB_PLIST"
+        log "removed schmux-web launchd agent"
     fi
 else
     SYSTEMD_USER="$HOME/.config/systemd/user"
     systemctl --user disable --now schmux-log-rotate.timer 2>/dev/null || true
     rm -f "$SYSTEMD_USER/schmux-log-rotate.timer" "$SYSTEMD_USER/schmux-log-rotate.service"
+    systemctl --user disable --now schmux-web.service 2>/dev/null || true
+    rm -f "$SYSTEMD_USER/schmux-web.service"
     systemctl --user daemon-reload 2>/dev/null || true
-    log "removed systemd user timer"
+    log "removed systemd units"
 fi
 
 log "Done."

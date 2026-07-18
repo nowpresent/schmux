@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Sessions — schmux-web{% endblock %}
+{% block content %}
+{% if agentboard_url %}
+<div class="banner">
+  Live terminal access: <a href="{{ agentboard_url }}" target="_blank">agentboard →</a>
+</div>
+{% endif %}
+
+<h1>Sessions</h1>
+
+{% if not sessions %}
+<p class="muted">No sessions found in log directory.</p>
+{% else %}
+<table>
+  <thead>
+    <tr>
+      <th>Session</th>
+      <th>Date</th>
+      <th>Time</th>
+      <th>From</th>
+      <th>Panes</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in sessions %}
+    <tr>
+      <td>
+        <a href="/session/{{ s.session_name }}">
+          {% if s.label %}{{ s.label }}{% else %}{{ s.session_name }}{% endif %}
+        </a>
+        {% if s.label %}
+        <span class="muted" style="font-size:0.8rem;margin-left:0.4rem">{{ s.session_name }}</span>
+        {% endif %}
+      </td>
+      <td>{{ s.date }}</td>
+      <td>{{ s.time_str }}</td>
+      <td>{{ s.ip or "—" }}</td>
+      <td>{{ s.pane_log_paths | length }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}
